@@ -6,7 +6,7 @@ REPO_URL="${repo_url}"
 BRANCH="${branch}"
 
 LOG_FILE=/var/log/user-data.log
-exec > >(tee -a ${LOG_FILE} | logger -t user-data -s 2>/dev/console) 2>&1
+exec > >(tee -a $${LOG_FILE} | logger -t user-data -s 2>/dev/console) 2>&1
 
 echo "[Init] Updating system packages"
 amazon-linux-extras install docker -y || yum install -y docker
@@ -23,12 +23,12 @@ fi
 # Install git
 yum install -y git
 
-mkdir -p /opt/${PROJECT_NAME}
-cd /opt/${PROJECT_NAME}
+mkdir -p /opt/$${PROJECT_NAME}
+cd /opt/$${PROJECT_NAME}
 
-if [ -n "${REPO_URL}" ]; then
-  echo "[Init] Cloning repo ${REPO_URL} (branch: ${BRANCH})"
-  git clone --depth 1 -b "${BRANCH}" "${REPO_URL}" src || true
+if [ -n "$${REPO_URL}" ]; then
+  echo "[Init] Cloning repo $${REPO_URL} (branch: $${BRANCH})"
+  git clone --depth 1 -b "$${BRANCH}" "$${REPO_URL}" src || true
   cd src
 else
   echo "[Init] Creating docker-compose.yml from template"
@@ -114,7 +114,7 @@ services:
       - TEMPORAL_HOST=temporal:7233
       - PYTHONPATH=/app
     depends_on: [mongodb, temporal]
-    command: python simple_worker.py
+    command: python worker.py
     networks: [app-network]
 
   frontend:

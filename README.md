@@ -1,319 +1,314 @@
-# Job Application Tracker with Enhanced Reminder System
+# Job Application Tracker
 
-A **comprehensive job application tracker** with AI-powered cover letter generation and automated reminder system. Built with React, FastAPI, MongoDB, Temporal.io, and Mailgun for reliable workflow orchestration and intelligent notifications.
+A full-stack application for managing job applications with AI-powered cover letter generation, automated reminder system, and workflow orchestration using Temporal.
 
-## Features
+## 🏗️ Architecture
 
-### Core Application Management
-- **Simple Application Tracking** - Add, view, edit, and manage job applications
-- **AI Cover Letter Generation** - Automatically generates personalized cover letters using Google Gemini
-- **Status Management** - Track application progress through different stages
-- **Clean, Minimalistic UI** - Focus on functionality without unnecessary complexity
+- **Frontend**: React 18.2 with Tailwind CSS
+- **Backend**: FastAPI with MongoDB
+- **Workflow Engine**: Temporal.io for reminder orchestration
+- **Email Service**: Mailgun integration
+- **AI Service**: Google Gemini for cover letter generation
+- **Deployment**: Docker + AWS EC2 with Terraform
 
-### Enhanced Reminder System
-- **Smart Email Reminders** - Automated notifications at 30, 14, and 7 days before deadlines
-- **Grace Period Management** - Configurable grace period after deadline with follow-up reminders
-- **Auto-Archiving** - Automatically archive inactive applications after extended periods
-- **Personalized Templates** - Professional email templates with application-specific details
-- **Delivery Tracking** - Monitor email delivery status and history
-- **User Preferences** - Customizable reminder intervals and notification settings
+## 🚀 Features
 
-### Advanced Workflow Orchestration
-- **Enhanced Temporal Workflows** - Multi-phase reminder processing with state management
-- **Bulk Processing** - Scheduled batch processing for reminders and archiving
-- **Failure Recovery** - Robust error handling and retry mechanisms
-- **Real-time Monitoring** - Temporal UI integration for workflow visibility
+- **Application Management**: CRUD operations for job applications
+- **AI Integration**: Automated cover letter generation using Google Gemini
+- **Reminder System**: Multi-phase email reminders (30, 14, 7, 1 day before deadline)
+- **Workflow Orchestration**: Temporal.io workflows for reliable background processing
+- **Bulk Operations**: Automated daily processing of reminders and archiving
+- **Modern UI**: Clean, responsive interface with real-time updates
 
-## Tech Stack
+## 📋 Prerequisites
 
-- **Frontend**: React.js, Tailwind CSS, React Router
-- **Backend**: FastAPI, Python, SOLID Architecture
-- **Database**: MongoDB with Beanie ODM
-- **Workflows**: Temporal.io with Enhanced Workflow Engine
-- **AI**: Google Gemini API
-- **Email Service**: Mailgun API
-- **Containerization**: Docker & Docker Compose
-- **Architecture**: Clean Architecture with Dependency Injection
+- Docker and Docker Compose
+- Node.js 18+ (for local development)
+- Python 3.11+ (for local development)
+- AWS CLI configured (for deployment)
+- Terraform 1.6+ (for deployment)
 
-## Quick Start
+## 🔧 Local Development Setup
 
-### Prerequisites
-- Docker & Docker Compose
-- Google Gemini API Key
-- Mailgun Account (for reminder emails)
+### 1. Clone and Setup Environment
 
-### Setup
-1. **Clone the repository**
-   ```bash
-   git clone <your-repo-url>
-   cd application_tracker
-   ```
-
-2. **Set environment variables**
-   ```bash
-   # Copy environment template
-   cp .env.example .env
-   
-   # Edit .env file with your credentials:
-   export GEMINI_API_KEY="your-gemini-api-key-here"
-   export MAILGUN_API_KEY="your-mailgun-api-key-here" 
-   export MAILGUN_DOMAIN="your-domain.mailgun.org"
-   export MAILGUN_FROM_EMAIL="noreply@your-domain.com"
-   ```
-
-3. **Start the application**
-   ```bash
-   docker-compose up -d
-   ```
-
-4. **Access the application**
-   - Frontend: http://localhost:3001
-   - Backend API: http://localhost:8000/docs
-   - Temporal UI: http://localhost:8083
-   - MongoDB Admin: http://localhost:8081
-
-5. **Test the system** (optional)
-   ```bash
-   cd backend
-   ./run_tests.sh
-   ```
-
-## Usage
-
-### Adding Applications with Reminders
-1. Click **"New Application"** 
-2. Fill in company, role, job description, and resume content
-3. **Enter your email address** (required for reminders)
-4. Set application deadline (defaults to 4 weeks)
-5. AI automatically generates a personalized cover letter
-6. Reminder system automatically schedules notifications
-
-### Managing Applications
-- **Dashboard**: Overview with stats including reminder counts
-- **Applications List**: Table view showing deadline status and reminder history
-- **Edit/View**: Update application details, reminder preferences, or view cover letters
-- **Reminder Management**: Track sent reminders and customize notification preferences
-
-### Reminder System Features
-- **Automatic Scheduling**: Reminders sent at 30, 14, and 7 days before deadline
-- **Grace Period**: 7-day grace period after deadline with follow-up suggestions
-- **Smart Archiving**: Auto-archive inactive applications after 90 days
-- **Email Templates**: Professional, personalized reminder emails
-- **Status Awareness**: Only sends reminders for active applications
-
-## Enhanced Architecture
-
-```
-+-------------+    +--------------+    +-------------+
-|   React     |--->|   FastAPI    |--->|   MongoDB   |
-|  Frontend   |    |   Backend    |    |  Database   |
-+-------------+    +--------------+    +-------------+
-                           |
-                           v
-                   +--------------+    +-------------+
-                   |  Enhanced    |--->|   Gemini    |
-                   |  Temporal    |    |     AI      |
-                   |   Worker     |    +-------------+
-                   +--------------+
-                           |
-                           v
-                   +--------------+    +-------------+
-                   |   Reminder   |--->|   Mailgun   |
-                   |   Service    |    |    API      |
-                   +--------------+    +-------------+
-```
-
-### Key Components
-
-- **Enhanced Temporal Worker**: Multi-phase workflows with reminder scheduling
-- **Reminder Service**: Smart notification system with grace period handling  
-- **Email Service**: Mailgun integration with professional templates
-- **Clean Architecture**: SOLID principles with dependency injection
-- **Bulk Processing**: Scheduled batch operations for scalability
-
-## Services
-
-| Service | Port | Description |
-|---------|------|-------------|
-| Frontend | 3001 | React application with reminder UI |
-| Backend | 8000 | FastAPI REST API with reminder endpoints |
-| MongoDB | 27017 | Database with reminder schema |
-| Enhanced Worker | - | Temporal worker with reminder workflows |
-| Scheduler | - | Bulk processing scheduler (runs once) |
-| Temporal | 7233 | Workflow engine |
-| Temporal UI | 8083 | Workflow dashboard |
-| MongoDB Admin | 8081 | Database admin panel |
-
-## Environment Variables
-
-```env
-# AI Service
-GEMINI_API_KEY=your-gemini-api-key
-
-# Database
-MONGODB_URL=mongodb://admin:password@mongodb:27017/jobtracker?authSource=admin
-
-# Workflow Engine
-TEMPORAL_HOST=temporal:7233
-
-# Email Service (Required for Reminders)
-MAILGUN_API_KEY=your-mailgun-api-key
-MAILGUN_DOMAIN=your-domain.mailgun.org
-MAILGUN_FROM_EMAIL=noreply@your-domain.com
-```
-
-## API Endpoints
-
-### Application Management
-- `GET /api/v1/applications/` - List applications with reminder data
-- `POST /api/v1/applications/` - Create application (triggers enhanced workflow)
-- `GET /api/v1/applications/{id}` - Get application with reminder history
-- `PUT /api/v1/applications/{id}` - Update application
-- `DELETE /api/v1/applications/{id}` - Delete application and cancel reminders
-
-### Reminder System
-- `GET /api/v1/reminders/stats` - Get comprehensive application statistics
-- `GET /api/v1/reminders/{id}/history` - Get reminder history for application
-- `POST /api/v1/reminders/{id}/send` - Send specific reminder manually
-- `POST /api/v1/reminders/bulk-send` - Process all due reminders
-- `POST /api/v1/reminders/bulk-archive` - Archive multiple applications
-- `GET /api/v1/reminders/due` - Get applications with due reminders
-- `GET /api/v1/reminders/overdue` - Get overdue applications
-- `PUT /api/v1/reminders/{id}/preferences` - Update reminder preferences
-- `DELETE /api/v1/reminders/{id}/cancel` - Cancel all reminders
-
-## Enhanced Workflow Reliability
-
-**Temporal.io ensures**:
-- AI cover letter generation never fails
-- Reminder emails are never missed
-- Automatic retries on API failures (Mailgun, Gemini)
-- Persistent workflow state across restarts
-- Graceful error handling and recovery
-- Scheduled bulk processing runs reliably
-- Grace period and archiving workflows are fault-tolerant
-
-**Reminder System Guarantees**:
-- Emails are tracked and retried on failure
-- Deadline reminders are never missed
-- Workflows recover from service interruptions
-- Complete audit trail of all notifications
-- Escalation paths for persistent failures
-
-## Design Philosophy
-
-**Simple & Minimalistic**:
-- Clean, functional interface
-- No unnecessary animations
-- Focus on core functionality
-- Responsive design
-- REST API only (no WebSockets)
-
-## Development
-
-### Local Development
 ```bash
-# Backend only
-cd backend && uvicorn app.main:app --reload
-
-# Frontend only  
-cd frontend && npm start
-
-# Temporal worker only
-cd workflows && python worker.py
+git clone <repository-url>
+cd application_tracker
+cp .env.example .env
+# Edit .env with your actual API keys and configuration
 ```
 
-### Database Access
+### 2. Start Development Environment
+
 ```bash
-# MongoDB shell
-docker exec -it application_tracker-mongodb-1 mongosh -u admin -p password jobtracker
+# Start all services with hot reload
+docker-compose up -d
+
+# Or start individual services for development
+docker-compose up mongodb temporal temporal-ui -d
 ```
 
-### Testing the System
+### 3. Access Applications
+
+- **Frontend**: http://localhost:3001
+- **Backend API**: http://localhost:8000
+- **API Documentation**: http://localhost:8000/docs
+- **Temporal UI**: http://localhost:8083
+- **MongoDB Express**: http://localhost:8081
+
+## 🌐 Production Deployment
+
+### Option 1: AWS Deployment with Terraform
+
+#### Prerequisites
+1. AWS CLI configured with appropriate permissions
+2. SSH key pair generated
+3. Domain name (optional, for custom domain)
+
+#### Step 1: Configure Variables
 ```bash
-# Run comprehensive test suite
+cd terraform
+cp staging.tfvars your-environment.tfvars
+# Edit the tfvars file with your configuration
+```
+
+#### Step 2: Deploy Infrastructure
+```bash
+# Initialize Terraform
+terraform init
+
+# Review the deployment plan
+terraform plan -var-file="your-environment.tfvars"
+
+# Apply the infrastructure
+terraform apply -var-file="your-environment.tfvars"
+```
+
+#### Step 3: Configure Secrets
+Set the following secrets in your CI/CD environment or pass as variables:
+- `TF_VAR_mongodb_password`
+- `TF_VAR_gemini_api_key`
+- `TF_VAR_mailgun_api_key`
+- `TF_VAR_secret_key`
+
+### Option 2: GitHub Actions CI/CD
+
+#### Prerequisites
+1. Fork this repository
+2. Configure GitHub Secrets:
+   ```
+   AWS_ACCESS_KEY_ID
+   AWS_SECRET_ACCESS_KEY
+   MONGODB_PASSWORD_STAGING
+   MONGODB_PASSWORD_PRODUCTION
+   GEMINI_API_KEY
+   MAILGUN_API_KEY
+   SECRET_KEY_STAGING
+   SECRET_KEY_PRODUCTION
+   REACT_APP_API_URL
+   ```
+
+#### Deployment Process
+1. **Push to `develop`**: Triggers staging deployment
+2. **Push to `main`**: Triggers production deployment
+3. **Pull Requests**: Runs tests and builds
+
+### Option 3: Manual Docker Deployment
+
+```bash
+# Build and run production stack
+docker-compose -f docker-compose.prod.yml up -d --build
+
+# Monitor logs
+docker-compose -f docker-compose.prod.yml logs -f
+```
+
+## 🔐 Security Configuration
+
+### Environment Variables
+All sensitive data should be passed via environment variables:
+
+```bash
+# Required for production
+MONGODB_PASSWORD=<secure-password>
+GEMINI_API_KEY=<your-gemini-key>
+MAILGUN_API_KEY=<your-mailgun-key>
+SECRET_KEY=<long-secure-jwt-key>
+
+# Optional configurations
+ACCESS_TOKEN_EXPIRE_MINUTES=60
+ENVIRONMENT=production
+```
+
+### AWS Security Groups
+The Terraform configuration creates security groups with:
+- **Web Access**: Ports 80, 443 (HTTPS recommended for production)
+- **SSH Access**: Port 22 (restrict to your IP range)
+- **Application Ports**: 3000, 8000, 8083, 7233 (internal access only)
+
+## 📊 Monitoring and Logging
+
+### Application Logs
+```bash
+# View backend logs
+docker-compose logs -f backend
+
+# View worker logs
+docker-compose logs -f worker
+
+# View all service logs
+docker-compose logs -f
+```
+
+### Temporal Monitoring
+Access the Temporal UI at `http://<your-instance>:8083` to monitor:
+- Workflow executions
+- Activity status
+- Error tracking
+- Performance metrics
+
+### Database Monitoring
+Access MongoDB Express at `http://<your-instance>:8081` (development only)
+
+## 🔄 Workflow System
+
+### Reminder Workflows
+- **30-day reminder**: Initial application deadline notification
+- **14-day reminder**: Follow-up reminder
+- **7-day reminder**: Week before deadline
+- **1-day reminder**: Final deadline reminder
+- **Grace period**: 7-day grace period after deadline
+- **Auto-archive**: Archive applications after extended inactivity
+
+### Bulk Processing
+- **Hourly Processing**: Automated reminder checks
+- **Daily Archiving**: Clean up expired applications
+- **Error Handling**: Retry policies with exponential backoff
+
+## 🧪 Testing
+
+### Run Tests Locally
+```bash
+# Frontend tests
+cd frontend
+npm test
+
+# Backend tests (if test files exist)
 cd backend
-./run_tests.sh
-
-# Run specific test categories
-pytest tests/unit/ -v          # Unit tests only
-pytest tests/integration/ -v   # Integration tests only
-pytest --cov=app              # With coverage report
+pytest
 ```
 
-### Monitoring Workflows
-- **Temporal UI**: Visit http://localhost:8083 to monitor all workflows
-- **Check Worker Status**: `docker logs application_tracker-worker-1`
-- **View Scheduler Logs**: `docker logs application_tracker-scheduler-1`
+### Test Coverage
+The CI pipeline runs comprehensive tests including:
+- Frontend component tests
+- API endpoint tests
+- Database integration tests
+- Workflow tests
 
-## Advanced Configuration
+## 🛠️ Development Guidelines
 
-### Customizing Reminder Intervals
-Edit application-specific reminder preferences via API:
-```json
-{
-  "email_enabled": true,
-  "reminder_intervals": [30, 14, 7, 1],
-  "grace_period_days": 10,
-  "auto_archive_after_days": 120,
-  "follow_up_enabled": true,
-  "follow_up_intervals": [7, 14, 21]
-}
+### Code Style
+- **Backend**: Follow PEP 8 for Python
+- **Frontend**: ESLint configuration for consistent JavaScript/React style
+- **Docker**: Multi-stage builds for production optimization
+
+### Commit Convention
+```
+feat: add new feature
+fix: bug fix
+docs: documentation changes
+style: formatting changes
+refactor: code refactoring
+test: adding tests
+chore: maintenance tasks
 ```
 
-### Bulk Processing Schedule
-Modify `workflows/bulk_scheduler.py` to adjust:
-- Hourly reminder processing: `"0 * * * *"` (every hour)
-- Daily cleanup: `"0 2 * * *"` (2 AM daily)
+## 📁 Project Structure
 
-### Email Template Customization
-Templates are in `backend/app/services/mailgun_service.py`:
-- Deadline reminders
-- Grace period notifications  
-- Auto-archive warnings
-- Follow-up suggestions
+```
+application_tracker/
+├── backend/                 # FastAPI application
+│   ├── app/
+│   │   ├── api/            # API routes
+│   │   ├── models/         # Database models
+│   │   ├── services/       # Business logic
+│   │   └── core/           # Configuration and utilities
+│   └── Dockerfile
+├── frontend/               # React application
+│   ├── src/
+│   │   ├── components/     # React components
+│   │   ├── services/       # API client
+│   │   └── contexts/       # React contexts
+│   ├── Dockerfile
+│   └── nginx.conf
+├── workflows/              # Temporal workflows
+│   ├── activities.py       # Temporal activities
+│   ├── workflow.py         # Workflow definitions
+│   └── worker.py          # Worker process
+├── terraform/              # Infrastructure as Code
+│   ├── main.tf            # Main Terraform configuration
+│   ├── variables.tf       # Variable definitions
+│   └── *.tfvars          # Environment-specific variables
+├── .github/workflows/      # CI/CD pipelines
+└── docker-compose*.yml    # Container orchestration
+```
 
-## Troubleshooting
+## 🆘 Troubleshooting
 
 ### Common Issues
 
-**Reminder emails not sending:**
-1. Verify Mailgun credentials in `.env`
-2. Check Mailgun domain verification
-3. Review worker logs: `docker logs application_tracker-worker-1`
-
-**Workflows not starting:**
-1. Ensure Temporal is running: `docker ps | grep temporal`
-2. Check worker connection: `docker logs application_tracker-worker-1`
-3. Verify MongoDB connectivity
-
-**Frontend not showing reminder data:**
-1. Check API connectivity: `curl http://localhost:8000/api/v1/reminders/stats`
-2. Verify user_email field is being sent in POST requests
-3. Check browser console for JavaScript errors
-
-**Database schema issues:**
+#### MongoDB Connection Issues
 ```bash
-# Reset database (WARNING: deletes all data)
-docker-compose down -v
-docker-compose up -d
+# Check MongoDB container
+docker-compose logs mongodb
+
+# Verify connection string
+echo $MONGODB_URL
 ```
 
-### Email Delivery Testing
+#### Temporal Worker Issues
 ```bash
-# Test Mailgun connectivity
-curl -s --user 'api:YOUR_API_KEY' \
-  https://api.mailgun.net/v3/YOUR_DOMAIN/messages \
-  -F from='test@YOUR_DOMAIN' \
-  -F to='you@example.com' \
-  -F subject='Test' \
-  -F text='Testing Mailgun'
+# Check worker logs
+docker-compose logs worker
+
+# Verify Temporal server
+curl http://localhost:7233/health
 ```
 
-## License
+#### Frontend Build Issues
+```bash
+# Clear npm cache
+npm cache clean --force
 
-This project is open source and available under the [MIT License](LICENSE).
+# Rebuild node_modules
+rm -rf node_modules package-lock.json
+npm install
+```
+
+#### Email Delivery Issues
+- Verify Mailgun credentials
+- Check recipient authorization (sandbox domains)
+- Monitor Mailgun logs in dashboard
+
+### Performance Optimization
+- Use production Docker builds
+- Enable gzip compression in Nginx
+- Configure proper database indexes
+- Monitor resource usage with `docker stats`
+
+## 📞 Support
+
+For issues and questions:
+1. Check the troubleshooting section above
+2. Review application logs
+3. Check Temporal UI for workflow issues
+4. Create an issue in the repository
+
+## 📝 License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
 
 ---
 
-**Built with care for simple, effective job application tracking**
+**Built with ❤️ using FastAPI, React, and Temporal.io**

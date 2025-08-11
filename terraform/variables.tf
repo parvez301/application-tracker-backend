@@ -1,7 +1,7 @@
 variable "aws_region" {
   description = "AWS region to deploy to"
   type        = string
-  default     = "us-east-1"
+  default     = "ap-south-1"
 }
 
 variable "project_name" {
@@ -58,10 +58,7 @@ variable "branch" {
   default     = "main"
 }
 
-variable "public_key" {
-  description = "SSH public key content"
-  type        = string
-}
+# SSH public key is read from file using ssh_public_key_path
 
 # Database Configuration
 variable "mongodb_username" {

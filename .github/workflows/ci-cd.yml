@@ -1,0 +1,242 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ prod, dev ]
+  pull_request:
+    branches: [ prod ]
+
+env:
+  AWS_REGION: ap-south-1
+  ECR_REPOSITORY: job-tracker
+
+jobs:
+  test:
+    name: Run Tests
+    runs-on: ubuntu-latest
+    
+    services:
+      mongodb:
+        image: mongo:7
+        env:
+          MONGO_INITDB_DATABASE: jobtracker_test
+          MONGO_INITDB_ROOT_USERNAME: admin
+          MONGO_INITDB_ROOT_PASSWORD: password
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval 'db.adminCommand(\"ping\")'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+    
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
+    
+    - name: Install Backend Dependencies
+      working-directory: ./backend
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+    
+    - name: Install Frontend Dependencies
+      working-directory: ./frontend
+      run: npm ci
+    
+    - name: Lint Frontend
+      working-directory: ./frontend
+      run: npm run lint
+    
+    - name: Build Frontend
+      working-directory: ./frontend
+      run: |
+        export REACT_APP_API_URL=http://localhost:8000/api/v1
+        npm run build
+    
+    - name: Test Frontend
+      working-directory: ./frontend
+      run: npm test -- --coverage --watchAll=false
+    
+    # Skip backend tests since test files were removed in cleanup
+    # - name: Test Backend
+    #   working-directory: ./backend
+    #   run: pytest
+  
+  build:
+    name: Build and Push Docker Images
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/prod'
+    
+    outputs:
+      backend-image: ${{ steps.build-backend.outputs.image }}
+      frontend-image: ${{ steps.build-frontend.outputs.image }}
+      worker-image: ${{ steps.build-worker.outputs.image }}
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: ${{ env.AWS_REGION }}
+    
+    - name: Login to Amazon ECR
+      id: login-ecr
+      uses: aws-actions/amazon-ecr-login@v2
+    
+    - name: Create ECR repositories if they don't exist
+      run: |
+        aws ecr describe-repositories --repository-names $ECR_REPOSITORY-backend || \
+        aws ecr create-repository --repository-name $ECR_REPOSITORY-backend
+        
+        aws ecr describe-repositories --repository-names $ECR_REPOSITORY-frontend || \
+        aws ecr create-repository --repository-name $ECR_REPOSITORY-frontend
+        
+        aws ecr describe-repositories --repository-names $ECR_REPOSITORY-worker || \
+        aws ecr create-repository --repository-name $ECR_REPOSITORY-worker
+    
+    - name: Build and push Backend image
+      id: build-backend
+      env:
+        ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        IMAGE_TAG: ${{ github.sha }}
+      run: |
+        docker build -t $ECR_REGISTRY/$ECR_REPOSITORY-backend:$IMAGE_TAG ./backend
+        docker push $ECR_REGISTRY/$ECR_REPOSITORY-backend:$IMAGE_TAG
+        echo "image=$ECR_REGISTRY/$ECR_REPOSITORY-backend:$IMAGE_TAG" >> $GITHUB_OUTPUT
+    
+    - name: Build and push Frontend image
+      id: build-frontend
+      env:
+        ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        IMAGE_TAG: ${{ github.sha }}
+      run: |
+        docker build -t $ECR_REGISTRY/$ECR_REPOSITORY-frontend:$IMAGE_TAG \
+          --build-arg REACT_APP_API_URL=${{ secrets.REACT_APP_API_URL }} \
+          ./frontend
+        docker push $ECR_REGISTRY/$ECR_REPOSITORY-frontend:$IMAGE_TAG
+        echo "image=$ECR_REGISTRY/$ECR_REPOSITORY-frontend:$IMAGE_TAG" >> $GITHUB_OUTPUT
+    
+    - name: Build and push Worker image
+      id: build-worker
+      env:
+        ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        IMAGE_TAG: ${{ github.sha }}
+      run: |
+        docker build -t $ECR_REGISTRY/$ECR_REPOSITORY-worker:$IMAGE_TAG \
+          -f ./workflows/Dockerfile .
+        docker push $ECR_REGISTRY/$ECR_REPOSITORY-worker:$IMAGE_TAG
+        echo "image=$ECR_REGISTRY/$ECR_REPOSITORY-worker:$IMAGE_TAG" >> $GITHUB_OUTPUT
+
+  deploy-staging:
+    name: Deploy to Staging
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/dev'
+    environment: staging
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: ${{ env.AWS_REGION }}
+    
+    - name: Setup Terraform
+      uses: hashicorp/setup-terraform@v3
+      with:
+        terraform_version: 1.6.0
+    
+    - name: Terraform Init
+      working-directory: ./terraform
+      run: terraform init
+    
+    - name: Terraform Plan
+      working-directory: ./terraform
+      run: |
+        terraform plan -var-file="staging.tfvars" -out=staging.tfplan
+      env:
+        TF_VAR_mongodb_password: ${{ secrets.MONGODB_PASSWORD_STAGING }}
+        TF_VAR_gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+        TF_VAR_mailgun_api_key: ${{ secrets.MAILGUN_API_KEY }}
+        TF_VAR_secret_key: ${{ secrets.SECRET_KEY_STAGING }}
+    
+    - name: Terraform Apply
+      working-directory: ./terraform
+      run: terraform apply -auto-approve staging.tfplan
+
+  deploy-production:
+    name: Deploy to Production
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/prod'
+    environment: production
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: ${{ env.AWS_REGION }}
+    
+    - name: Setup Terraform
+      uses: hashicorp/setup-terraform@v3
+      with:
+        terraform_version: 1.6.0
+    
+    - name: Terraform Init
+      working-directory: ./terraform
+      run: terraform init
+    
+    - name: Terraform Plan
+      working-directory: ./terraform
+      run: |
+        terraform plan -var-file="production.tfvars" -out=production.tfplan
+      env:
+        TF_VAR_mongodb_password: ${{ secrets.MONGODB_PASSWORD_PRODUCTION }}
+        TF_VAR_gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+        TF_VAR_mailgun_api_key: ${{ secrets.MAILGUN_API_KEY }}
+        TF_VAR_secret_key: ${{ secrets.SECRET_KEY_PRODUCTION }}
+    
+    - name: Terraform Apply
+      working-directory: ./terraform
+      run: terraform apply -auto-approve production.tfplan
+    
+    - name: Get instance info
+      working-directory: ./terraform
+      run: |
+        echo "INSTANCE_IP=$(terraform output -raw public_ip)" >> $GITHUB_ENV
+        echo "SSH_COMMAND=$(terraform output -raw ssh_command)" >> $GITHUB_ENV
+    
+    - name: Deploy application
+      run: |
+        echo "Deployment completed successfully!"
+        echo "Application URL: http://$INSTANCE_IP:3000"
+        echo "Backend API: http://$INSTANCE_IP:8000"
+        echo "Temporal UI: http://$INSTANCE_IP:8083"
+        echo "SSH Access: $SSH_COMMAND"
