@@ -2,6 +2,14 @@
 
 A full-stack application for managing job applications with AI-powered cover letter generation, automated reminder system, and workflow orchestration using Temporal.
 
+## 🌐 Live Demo
+
+- **Application**: http://13.201.95.214
+- **API Documentation**: http://13.201.95.214:8000/docs
+- **Temporal UI**: http://13.201.95.214:8083
+
+> **Note**: Demo is running on AWS EC2 with all services containerized using Docker Compose.
+
 ## 🏗️ Architecture
 
 - **Frontend**: React 18.2 with Tailwind CSS
@@ -35,27 +43,18 @@ A full-stack application for managing job applications with AI-powered cover let
 ```bash
 git clone <repository-url>
 cd application_tracker
-cp .env.example .env
-# Edit .env with your actual API keys and configuration
 ```
 
-### 2. Start Development Environment
+### 2. Development Environment
 
-```bash
-# Start all services with hot reload
-docker-compose up -d
+For local development, you'll need to run the services individually or create your own docker-compose.yml file based on the production configuration in `docker-compose.prod.yml`.
 
-# Or start individual services for development
-docker-compose up mongodb temporal temporal-ui -d
-```
-
-### 3. Access Applications
-
-- **Frontend**: http://localhost:3001
-- **Backend API**: http://localhost:8000
-- **API Documentation**: http://localhost:8000/docs
-- **Temporal UI**: http://localhost:8083
-- **MongoDB Express**: http://localhost:8081
+The production deployment uses:
+- **Frontend**: React application with Nginx
+- **Backend**: FastAPI application
+- **Worker**: Temporal workflow worker
+- **MongoDB**: Database
+- **Temporal**: Workflow engine with UI
 
 ## 🌐 Production Deployment
 
@@ -124,6 +123,8 @@ docker-compose -f docker-compose.prod.yml up -d --build
 docker-compose -f docker-compose.prod.yml logs -f
 ```
 
+> **Note**: The repository now contains only the production deployment files. The development setup has been streamlined.
+
 ## 🔐 Security Configuration
 
 ### Environment Variables
@@ -152,13 +153,13 @@ The Terraform configuration creates security groups with:
 ### Application Logs
 ```bash
 # View backend logs
-docker-compose logs -f backend
+docker-compose -f docker-compose.prod.yml logs -f backend
 
 # View worker logs
-docker-compose logs -f worker
+docker-compose -f docker-compose.prod.yml logs -f worker
 
 # View all service logs
-docker-compose logs -f
+docker-compose -f docker-compose.prod.yml logs -f
 ```
 
 ### Temporal Monitoring
@@ -230,28 +231,30 @@ chore: maintenance tasks
 application_tracker/
 ├── backend/                 # FastAPI application
 │   ├── app/
-│   │   ├── api/            # API routes
+│   │   ├── routers/        # API routes
 │   │   ├── models/         # Database models
 │   │   ├── services/       # Business logic
+│   │   ├── repositories/   # Data access layer
 │   │   └── core/           # Configuration and utilities
-│   └── Dockerfile
+│   └── Dockerfile          # Backend container
 ├── frontend/               # React application
 │   ├── src/
 │   │   ├── components/     # React components
 │   │   ├── services/       # API client
-│   │   └── contexts/       # React contexts
-│   ├── Dockerfile
-│   └── nginx.conf
+│   │   └── context/        # React contexts
+│   ├── Dockerfile          # Frontend container
+│   └── nginx.conf          # Nginx configuration
 ├── workflows/              # Temporal workflows
 │   ├── activities.py       # Temporal activities
 │   ├── workflow.py         # Workflow definitions
-│   └── worker.py          # Worker process
+│   ├── worker.py          # Worker process
+│   └── Dockerfile          # Worker container
 ├── terraform/              # Infrastructure as Code
 │   ├── main.tf            # Main Terraform configuration
 │   ├── variables.tf       # Variable definitions
 │   └── *.tfvars          # Environment-specific variables
 ├── .github/workflows/      # CI/CD pipelines
-└── docker-compose*.yml    # Container orchestration
+└── docker-compose.prod.yml # Production container orchestration
 ```
 
 ## 🆘 Troubleshooting
@@ -261,7 +264,7 @@ application_tracker/
 #### MongoDB Connection Issues
 ```bash
 # Check MongoDB container
-docker-compose logs mongodb
+docker-compose -f docker-compose.prod.yml logs mongodb
 
 # Verify connection string
 echo $MONGODB_URL
@@ -270,7 +273,7 @@ echo $MONGODB_URL
 #### Temporal Worker Issues
 ```bash
 # Check worker logs
-docker-compose logs worker
+docker-compose -f docker-compose.prod.yml logs worker
 
 # Verify Temporal server
 curl http://localhost:7233/health
