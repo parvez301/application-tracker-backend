@@ -1,37 +1,20 @@
-# Job Tracker Terraform Variables - Using Actual Working Values
-# Based on .env file configuration
-
 # AWS Configuration
-aws_region   = "ap-south-1"
-project_name = "job-tracker-prod"
+aws_region = "ap-south-1"
 
-# Instance Configuration (Free tier for testing)
-instance_type        = "t2.micro"
-instance_volume_size = 20
+# Environment
+environment = "production"
+
+# Instance Configuration
+ami_id        = "ami-0f918f7e67a3323f0"
+instance_type = "t2.medium"
+key_name      = "postfix_ssh"
 
 # Network Configuration
-vpc_cidr    = "10.0.0.0/16"
-subnet_cidr = "10.0.1.0/24"
+vpc_id    = "vpc-0070d42da3b2266f8"
+subnet_id = "subnet-001abc81c15b26828"
 
-# SSH Configuration
-ssh_public_key_path  = "~/.ssh/id_rsa.pub"
-ssh_private_key_path = "~/.ssh/id_rsa"
+# Optional: Use Elastic IP for static IP
+use_elastic_ip = false
 
-# Repository Configuration - Using PROD branch only
-repo_url = "https://github.com/parvez301/application-tracker.git"
-branch   = "prod"
-
-# Database Configuration
-mongodb_username = "admin"
-mongodb_password = "password"
-
-# API Keys (from your working .env)
-gemini_api_key     = "***REMOVED***"
-mailgun_api_key    = "***REMOVED***"
-mailgun_domain     = "sandboxf04c606a9f8d4ab6850dd37269b4791c.mailgun.org"
-mailgun_from_email = "postmaster@sandboxf04c606a9f8d4ab6850dd37269b4791c.mailgun.org"
-
-# Application Configuration
-secret_key                  = "your-secret-key-for-jwt-tokens-change-in-production"
-algorithm                   = "HS256"
-access_token_expire_minutes = 30
+# Security: Restrict SSH access (optional)
+# allowed_ssh_cidr = ["YOUR_IP/32"]

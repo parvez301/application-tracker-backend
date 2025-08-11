@@ -2,7 +2,7 @@
 set -e
 
 # Configuration - Using PROD branch only
-INSTANCE_IP="43.205.206.36"
+INSTANCE_IP="13.201.95.214"
 SSH_KEY_PATH="/Users/parvezalam/.ssh/postfix_ssh.pem"
 EC2_USER="ubuntu"
 BRANCH="prod"

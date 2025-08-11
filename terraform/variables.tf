@@ -1,116 +1,53 @@
 variable "aws_region" {
-  description = "AWS region to deploy to"
+  description = "AWS region"
   type        = string
   default     = "ap-south-1"
 }
 
-variable "project_name" {
-  description = "Project name prefix for resources"
+variable "environment" {
+  description = "Environment name"
   type        = string
-  default     = "job-tracker"
+  default     = "production"
 }
 
-variable "vpc_cidr" {
-  description = "CIDR block for the VPC"
+variable "ami_id" {
+  description = "AMI ID for Ubuntu 24.04"
   type        = string
-  default     = "10.0.0.0/16"
-}
-
-variable "subnet_cidr" {
-  description = "CIDR block for the public subnet"
-  type        = string
-  default     = "10.0.1.0/24"
-}
-
-variable "ssh_public_key_path" {
-  description = "Path to your SSH public key"
-  type        = string
-  default     = "~/.ssh/id_rsa.pub"
-}
-
-variable "ssh_private_key_path" {
-  description = "Path to your SSH private key (for output convenience)"
-  type        = string
-  default     = "~/.ssh/id_rsa"
+  default     = "ami-0f918f7e67a3323f0"
 }
 
 variable "instance_type" {
   description = "EC2 instance type"
   type        = string
-  default     = "t2.micro"
+  default     = "t2.medium"
 }
 
-variable "instance_volume_size" {
-  description = "Root EBS volume size in GB"
-  type        = number
-  default     = 20
-}
-
-variable "repo_url" {
-  description = "Git repository to clone on instance (optional)"
+variable "key_name" {
+  description = "Name of the SSH key pair"
   type        = string
-  default     = ""
+  default     = "postfix_ssh"
 }
 
-variable "branch" {
-  description = "Git branch to checkout (if repo_url provided)"
+variable "vpc_id" {
+  description = "VPC ID where the instance will be created"
   type        = string
-  default     = "main"
+  default     = "vpc-0070d42da3b2266f8"
 }
 
-# SSH public key is read from file using ssh_public_key_path
-
-# Database Configuration
-variable "mongodb_username" {
-  description = "MongoDB username"
+variable "subnet_id" {
+  description = "Subnet ID where the instance will be created"
   type        = string
-  default     = "admin"
+  default     = "subnet-001abc81c15b26828"
 }
 
-variable "mongodb_password" {
-  description = "MongoDB password"
-  type        = string
-  sensitive   = true
+variable "use_elastic_ip" {
+  description = "Whether to allocate an Elastic IP"
+  type        = bool
+  default     = false
 }
 
-# API Keys
-variable "gemini_api_key" {
-  description = "Google Gemini API key"
-  type        = string
-  sensitive   = true
-}
-
-variable "mailgun_api_key" {
-  description = "Mailgun API key"
-  type        = string
-  sensitive   = true
-}
-
-variable "mailgun_domain" {
-  description = "Mailgun domain"
-  type        = string
-}
-
-variable "mailgun_from_email" {
-  description = "Mailgun from email address"
-  type        = string
-}
-
-# Application Configuration
-variable "secret_key" {
-  description = "JWT secret key"
-  type        = string
-  sensitive   = true
-}
-
-variable "algorithm" {
-  description = "JWT algorithm"
-  type        = string
-  default     = "HS256"
-}
-
-variable "access_token_expire_minutes" {
-  description = "JWT token expiration in minutes"
-  type        = number
-  default     = 30
+variable "allowed_ssh_cidr" {
+  description = "CIDR blocks allowed to SSH"
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
 }

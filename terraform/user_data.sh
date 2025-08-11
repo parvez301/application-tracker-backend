@@ -1,161 +1,94 @@
 #!/bin/bash
-set -euo pipefail
+set -e
 
-PROJECT_NAME="${project_name}"
-REPO_URL="${repo_url}"
-BRANCH="${branch}"
+# Update system
+apt-get update
+apt-get upgrade -y
 
-LOG_FILE=/var/log/user-data.log
-exec > >(tee -a $${LOG_FILE} | logger -t user-data -s 2>/dev/console) 2>&1
-
-echo "[Init] Updating system packages"
-amazon-linux-extras install docker -y || yum install -y docker
+# Install Docker
+curl -fsSL https://get.docker.com -o get-docker.sh
+sh get-docker.sh
+usermod -aG docker ubuntu
 systemctl enable docker
 systemctl start docker
 
-# Install docker-compose v2 (compose plugin)
-if ! command -v docker-compose >/dev/null 2>&1; then
-  echo "[Init] Installing docker-compose"
-  curl -L "https://github.com/docker/compose/releases/download/v2.24.7/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
-  chmod +x /usr/local/bin/docker-compose
+# Install Docker Compose
+curl -L "https://github.com/docker/compose/releases/download/v2.24.7/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+chmod +x /usr/local/bin/docker-compose
+
+# Install Git
+apt-get install -y git
+
+# Create application directory
+mkdir -p /opt/job-tracker
+chown ubuntu:ubuntu /opt/job-tracker
+
+# Install Node.js (for any local development needs)
+curl -fsSL https://deb.nodesource.com/setup_18.x | bash -
+apt-get install -y nodejs
+
+# Install Python and pip
+apt-get install -y python3 python3-pip python3-venv
+
+# Create a deployment script
+cat > /opt/job-tracker/deploy.sh << 'EOF'
+#!/bin/bash
+set -e
+
+echo "Starting deployment..."
+cd /opt/job-tracker
+
+# Extract deployment package
+if [ -f /tmp/deployment.tar.gz ]; then
+    tar -xzf /tmp/deployment.tar.gz
+    rm /tmp/deployment.tar.gz
 fi
 
-# Install git
-yum install -y git
+# Get public IP
+PUBLIC_IP=$(curl -s http://169.254.169.254/latest/meta-data/public-ipv4 || echo "localhost")
+echo "Using public IP: $PUBLIC_IP"
 
-mkdir -p /opt/$${PROJECT_NAME}
-cd /opt/$${PROJECT_NAME}
-
-if [ -n "$${REPO_URL}" ]; then
-  echo "[Init] Cloning repo $${REPO_URL} (branch: $${BRANCH})"
-  git clone --depth 1 -b "$${BRANCH}" "$${REPO_URL}" src || true
-  cd src
-else
-  echo "[Init] Creating docker-compose.yml from template"
+# Update docker-compose with public IP
+if [ -f docker-compose.prod.yml ]; then
+    sed -i "s|REACT_APP_API_URL: .*|REACT_APP_API_URL: http://$PUBLIC_IP:8000/api/v1|g" docker-compose.prod.yml
+    sed -i "s|TEMPORAL_CORS_ORIGINS=.*|TEMPORAL_CORS_ORIGINS=http://$PUBLIC_IP:80,http://$PUBLIC_IP:3000|g" docker-compose.prod.yml
 fi
 
-# Create docker-compose.yml if not present
-if [ ! -f docker-compose.yml ]; then
-  cat > docker-compose.yml <<'YAML'
-services:
-  mongodb:
-    image: mongo:7
-    environment:
-      MONGO_INITDB_DATABASE: jobtracker
-      MONGO_INITDB_ROOT_USERNAME: admin
-      MONGO_INITDB_ROOT_PASSWORD: password
-    volumes:
-      - mongodb_data:/data/db
-    ports:
-      - "27017:27017"
-    networks: [app-network]
+# Stop existing containers
+docker-compose -f docker-compose.prod.yml down 2>/dev/null || true
 
-  temporal-postgresql:
-    image: postgres:12
-    environment:
-      POSTGRES_PASSWORD: temporal
-      POSTGRES_USER: temporal
-      POSTGRES_DB: temporal
-    volumes:
-      - temporal_pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U temporal"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-    networks: [app-network]
+# Start application
+echo "Starting application stack..."
+docker-compose -f docker-compose.prod.yml up -d --build
 
-  temporal:
-    image: temporalio/auto-setup:1.23.0
-    depends_on:
-      temporal-postgresql:
-        condition: service_healthy
-    environment:
-      - DB=postgres12
-      - DB_PORT=5432
-      - POSTGRES_USER=temporal
-      - POSTGRES_PWD=temporal
-      - POSTGRES_SEEDS=temporal-postgresql
-      - TEMPORAL_ADDRESS=temporal:7233
-      - TEMPORAL_CLI_ADDRESS=temporal:7233
-    ports:
-      - "7233:7233"
-    networks: [app-network]
-
-  temporal-ui:
-    image: temporalio/ui:2.17.2
-    depends_on: [temporal]
-    environment:
-      - TEMPORAL_ADDRESS=temporal:7233
-      - TEMPORAL_CORS_ORIGINS=http://localhost:3000
-    ports:
-      - "8083:8080"
-    networks: [app-network]
-
-  backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    ports:
-      - "8000:8000"
-    environment:
-      - MONGODB_URL=mongodb://admin:password@mongodb:27017/jobtracker?authSource=admin
-      - TEMPORAL_HOST=temporal:7233
-    depends_on: [mongodb, temporal]
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
-    networks: [app-network]
-
-  worker:
-    build:
-      context: ./workflows
-      dockerfile: Dockerfile
-    environment:
-      - MONGODB_URL=mongodb://admin:password@mongodb:27017/jobtracker?authSource=admin
-      - TEMPORAL_HOST=temporal:7233
-      - PYTHONPATH=/app
-    depends_on: [mongodb, temporal]
-    command: python worker.py
-    networks: [app-network]
-
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-      args:
-        REACT_APP_API_URL: http://localhost:8000/api/v1
-    ports:
-      - "3000:3000"
-    environment:
-      - REACT_APP_API_URL=http://localhost:8000/api/v1
-    depends_on: [backend]
-    networks: [app-network]
-
-volumes:
-  mongodb_data:
-  temporal_pgdata:
-
-networks:
-  app-network:
-    driver: bridge
-YAML
-fi
-
-# Get public IP and update configuration
-echo "[Init] Getting public IP for frontend configuration"
-PUBLIC_IP=$(curl -s http://169.254.169.254/latest/meta-data/public-ipv4)
-echo "Public IP: $PUBLIC_IP"
-
-# Update docker-compose.yml with actual public IP
-sed -i "s|http://localhost:8000/api/v1|http://$PUBLIC_IP:8000/api/v1|g" docker-compose.yml
-
-# Start stack
-echo "[Init] Starting docker-compose stack with public IP: $PUBLIC_IP"
-docker-compose up -d --build
-
-echo "[Init] Done. Services:"
+# Wait and show status
+sleep 30
+echo "=== Container Status ==="
 docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
 
-echo "[Init] Application URLs:"
-echo "  Frontend: http://$PUBLIC_IP:3000"
-echo "  Backend: http://$PUBLIC_IP:8000"
-echo "  Temporal UI: http://$PUBLIC_IP:8083"
+echo "=== Application URLs ==="
+echo "Frontend:    http://$PUBLIC_IP"
+echo "Backend:     http://$PUBLIC_IP:8000"
+echo "Temporal UI: http://$PUBLIC_IP:8083"
+EOF
+
+chmod +x /opt/job-tracker/deploy.sh
+chown ubuntu:ubuntu /opt/job-tracker/deploy.sh
+
+# Setup log rotation
+cat > /etc/logrotate.d/job-tracker << 'EOF'
+/opt/job-tracker/logs/*.log {
+    daily
+    rotate 7
+    compress
+    missingok
+    notifempty
+    create 644 ubuntu ubuntu
+}
+EOF
+
+# Create logs directory
+mkdir -p /opt/job-tracker/logs
+chown ubuntu:ubuntu /opt/job-tracker/logs
+
+echo "Instance setup complete!"
