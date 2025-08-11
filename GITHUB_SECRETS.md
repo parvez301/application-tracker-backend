@@ -4,13 +4,23 @@
 
 Add these secrets in GitHub: Settings → Secrets and variables → Actions → New repository secret
 
-### **AWS Configuration**
+### **AWS Configuration (OIDC - Secure Method)**
 ```
+Name: AWS_ROLE_ARN
+Value: [Will be generated after running terraform apply with github-oidc-role.tf]
+
+# Example format:
+# arn:aws:iam::286123791632:role/job-tracker-prod-github-actions-role
+```
+
+### **Alternative: AWS Credentials (Less Secure)**
+```
+# Only use if OIDC setup fails
 Name: AWS_ACCESS_KEY_ID
-Value: [Your AWS Access Key from new account]
+Value: [Your AWS Access Key]
 
 Name: AWS_SECRET_ACCESS_KEY  
-Value: [Your AWS Secret Access Key from new account]
+Value: [Your AWS Secret Access Key]
 ```
 
 ### **Database Configuration**

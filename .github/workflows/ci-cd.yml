@@ -80,6 +80,9 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/prod'
+    permissions:
+      id-token: write
+      contents: read
     
     outputs:
       backend-image: ${{ steps.build-backend.outputs.image }}
@@ -93,8 +96,8 @@ jobs:
     - name: Configure AWS credentials
       uses: aws-actions/configure-aws-credentials@v4
       with:
-        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+        role-session-name: GitHubActions-Build
         aws-region: ${{ env.AWS_REGION }}
     
     - name: Login to Amazon ECR
@@ -151,6 +154,9 @@ jobs:
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/dev'
     environment: staging
+    permissions:
+      id-token: write
+      contents: read
     
     steps:
     - name: Checkout code
@@ -159,8 +165,8 @@ jobs:
     - name: Configure AWS credentials
       uses: aws-actions/configure-aws-credentials@v4
       with:
-        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+        role-session-name: GitHubActions-Build
         aws-region: ${{ env.AWS_REGION }}
     
     - name: Setup Terraform
@@ -192,6 +198,9 @@ jobs:
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/prod'
     environment: production
+    permissions:
+      id-token: write
+      contents: read
     
     steps:
     - name: Checkout code
@@ -200,8 +209,8 @@ jobs:
     - name: Configure AWS credentials
       uses: aws-actions/configure-aws-credentials@v4
       with:
-        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+        role-session-name: GitHubActions-Build
         aws-region: ${{ env.AWS_REGION }}
     
     - name: Setup Terraform
