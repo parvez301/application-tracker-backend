@@ -1,9 +1,10 @@
-from pydantic import BaseModel, Field, field_validator
 from datetime import datetime, timedelta
-from typing import Optional, Any, Dict, List
-from beanie import PydanticObjectId
+from typing import Any, Dict, List, Optional
+
 import pytz
 from app.models.job_application import ApplicationStatus, ReminderPreferences
+from beanie import PydanticObjectId
+from pydantic import BaseModel, Field, field_validator
 
 
 class JobApplicationBase(BaseModel):
@@ -12,22 +13,24 @@ class JobApplicationBase(BaseModel):
     job_description: str = Field(..., min_length=1)
     resume_content: str = Field(..., min_length=1)
     deadline: Optional[datetime] = None
-    
+
     # Contact information for reminders
     user_email: str = Field(..., description="Email address for sending reminders")
     user_phone: Optional[str] = Field(default=None, max_length=20)
-    
-    # Timezone information
-    user_timezone: Optional[str] = Field(default="UTC", description="User's timezone (e.g., 'America/New_York')")
 
-    @field_validator('deadline', mode='before')
-    @classmethod 
+    # Timezone information
+    user_timezone: Optional[str] = Field(
+        default="UTC", description="User's timezone (e.g., 'America/New_York')"
+    )
+
+    @field_validator("deadline", mode="before")
+    @classmethod
     def set_default_deadline(cls, v):
         if v is None:
             return datetime.utcnow() + timedelta(weeks=4)
         return v
-    
-    @field_validator('user_timezone')
+
+    @field_validator("user_timezone")
     @classmethod
     def validate_timezone(cls, v):
         """Validate that the timezone is a valid timezone string"""
@@ -39,14 +42,15 @@ class JobApplicationBase(BaseModel):
         except pytz.exceptions.UnknownTimeZoneError:
             # If invalid timezone provided, default to UTC
             return "UTC"
-    
-    @field_validator('user_email')
+
+    @field_validator("user_email")
     @classmethod
     def validate_email(cls, v):
         import re
-        email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+
+        email_pattern = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
         if not re.match(email_pattern, v):
-            raise ValueError('Invalid email format')
+            raise ValueError("Invalid email format")
         return v.lower()
 
 
@@ -63,15 +67,16 @@ class JobApplicationUpdate(BaseModel):
     user_email: Optional[str] = Field(None)
     user_phone: Optional[str] = Field(None, max_length=20)
     reminder_preferences: Optional[Dict] = None
-    
-    @field_validator('user_email')
+
+    @field_validator("user_email")
     @classmethod
     def validate_email(cls, v):
         if v is not None:
             import re
-            email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+
+            email_pattern = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
             if not re.match(email_pattern, v):
-                raise ValueError('Invalid email format')
+                raise ValueError("Invalid email format")
             return v.lower()
         return v
 
@@ -85,19 +90,19 @@ class JobApplication(JobApplicationBase):
     status: str
     workflow_id: str
     cover_letter: Optional[str] = None
-    
+
     # Reminder system fields
     reminder_preferences: Dict = Field(default_factory=ReminderPreferences)
     reminder_history: List[Dict] = Field(default_factory=list)
     last_reminder_sent: Optional[datetime] = None
     reminder_count: int = Field(default=0)
-    
+
     # Grace period and archiving
     grace_period_start: Optional[datetime] = None
     grace_period_days: int = Field(default=7)
     auto_archive_after_days: int = Field(default=90)
     archive_scheduled_date: Optional[datetime] = None
-    
+
     # Timestamp fields
     created_at: datetime
     updated_at: datetime
@@ -161,7 +166,9 @@ class BulkArchiveResponse(BaseModel):
 
 class SendReminderRequest(BaseModel):
     reminder_type: Optional[str] = None  # If not provided, will determine automatically
-    force_send: bool = Field(default=False, description="Send reminder even if already sent")
+    force_send: bool = Field(
+        default=False, description="Send reminder even if already sent"
+    )
 
 
 class SendReminderResponse(BaseModel):
