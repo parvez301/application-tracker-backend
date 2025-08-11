@@ -31,8 +31,8 @@ class MailgunEmailService(IEmailService):
         if not self._api_key:
             raise ValueError("MAILGUN_API_KEY environment variable is required")
 
-        if "***REMOVED***" in self._api_key:
-            logger.info("Mailgun service initialized with provided API key")
+        # Log successful initialization without exposing the key
+        logger.info("Mailgun service initialized with API key")
 
         self._executor = ThreadPoolExecutor(max_workers=3)
         self._session = requests.Session()

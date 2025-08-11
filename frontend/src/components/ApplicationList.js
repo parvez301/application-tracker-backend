@@ -62,7 +62,7 @@ const ApplicationList = () => {
     setCurrentPage(1); // Reset to first page when filtering
   };
 
-  // Debounced search to prevent excessive API calls and cursor jumping
+  // Debounced search to prevent excessive API calls
   const [searchValue, setSearchValue] = useState(filters.search);
   
   useEffect(() => {
@@ -73,12 +73,7 @@ const ApplicationList = () => {
     }, 300);
     
     return () => clearTimeout(delayedSearch);
-  }, [searchValue]);
-
-  // Sync searchValue when filters.search changes from other sources
-  useEffect(() => {
-    setSearchValue(filters.search);
-  }, [filters.search]);
+  }, [searchValue, filters.search]);
 
   const handleDelete = async (id) => {
     try {
@@ -101,8 +96,8 @@ const ApplicationList = () => {
   };
 
   const clearFilters = () => {
-    setFilters({ search: '', status: '', archived: false });
     setSearchValue('');
+    setFilters({ search: '', status: '', archived: false });
     setCurrentPage(1);
   };
 
