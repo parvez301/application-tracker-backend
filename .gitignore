@@ -43,6 +43,12 @@ nosetests.xml
 coverage.xml
 *.cover
 .hypothesis/
+coverage/
+
+# Deployment artifacts
+deployment.tar.gz
+deployment.log
+*.tfplan
 
 # Node.js
 node_modules/
