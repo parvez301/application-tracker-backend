@@ -73,7 +73,7 @@ export const applicationService = {
 
   // Create new application
   createApplication: async (applicationData) => {
-    const response = await api.post('/applications/', applicationData);
+    const response = await api.post('/applications', applicationData);
     return response;
   },
 

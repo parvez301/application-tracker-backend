@@ -94,11 +94,15 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:3000",
-        "http://localhost:3001",
+        "http://localhost:3001", 
         "http://frontend:3000",
+        "http://13.201.95.214",
+        "http://13.201.95.214:3000",
+        "http://13.201.95.214:80",
+        "*"  # Allow all origins for now
     ],
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
     allow_headers=["*"],
 )
 
@@ -119,6 +123,10 @@ async def root():
 @app.get("/health")
 async def health_check():
     return {"status": "healthy", "database": "MongoDB"}
+
+@app.get("/api/v1/health")
+async def api_health_check():
+    return {"status": "healthy", "api": "v1", "database": "MongoDB"}
 
 
 if __name__ == "__main__":
