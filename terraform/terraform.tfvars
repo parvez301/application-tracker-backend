@@ -17,7 +17,7 @@ subnet_cidr = "10.0.1.0/24"
 ssh_public_key_path  = "~/.ssh/id_rsa.pub"
 ssh_private_key_path = "~/.ssh/id_rsa"
 
-# Repository Configuration
+# Repository Configuration - Using PROD branch only
 repo_url = "https://github.com/parvez301/application-tracker.git"
 branch   = "prod"
 

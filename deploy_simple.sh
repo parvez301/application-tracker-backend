@@ -1,12 +1,14 @@
 #!/bin/bash
 set -e
 
-# Configuration
+# Configuration - Using PROD branch only
 INSTANCE_IP="43.205.206.36"
 SSH_KEY_PATH="/Users/parvezalam/.ssh/postfix_ssh.pem"
 EC2_USER="ubuntu"
+BRANCH="prod"
 
 echo "=== Simple Deployment to $INSTANCE_IP ==="
+echo "Branch: $BRANCH"
 
 # Create deployment package
 echo "[1/4] Creating deployment package..."
