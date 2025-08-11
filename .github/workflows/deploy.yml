@@ -111,6 +111,10 @@ jobs:
             sudo usermod -aG docker ubuntu
             sudo systemctl enable docker
             sudo systemctl start docker
+            
+            # Need to logout and login again for docker group to take effect
+            # Or use newgrp docker, but we'll use sudo for docker commands initially
+            echo "Docker installed. Using sudo for docker commands until next login."
         fi
         
         # Install Docker Compose if not present
@@ -132,22 +136,36 @@ jobs:
             rm /tmp/.env
         fi
         
-        # Get public IP and update configuration
-        PUBLIC_IP=$(curl -s http://169.254.169.254/latest/meta-data/public-ipv4 || echo "${{ env.INSTANCE_IP }}")
+        # Get public IP with better error handling
+        PUBLIC_IP="${{ env.INSTANCE_IP }}"
+        
+        # Try to get public IP from metadata, but use hardcoded as fallback
+        DETECTED_IP=$(curl -s --connect-timeout 5 http://169.254.169.254/latest/meta-data/public-ipv4 2>/dev/null || echo "")
+        if [[ "$DETECTED_IP" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            PUBLIC_IP="$DETECTED_IP"
+        fi
+        
         echo "Using public IP: $PUBLIC_IP"
         
         # Update docker-compose with public IP
         if [ -f docker-compose.prod.yml ]; then
-            # Update CORS origins for Temporal UI
-            sed -i "s|TEMPORAL_CORS_ORIGINS=.*|TEMPORAL_CORS_ORIGINS=http://$PUBLIC_IP:80,http://$PUBLIC_IP:3000|g" docker-compose.prod.yml
+            # Update CORS origins for Temporal UI (escape the IP properly)
+            sed -i "s|TEMPORAL_CORS_ORIGINS=.*|TEMPORAL_CORS_ORIGINS=http://${PUBLIC_IP}:80,http://${PUBLIC_IP}:3000|g" docker-compose.prod.yml
+        fi
+        
+        # Determine if we need sudo for docker commands
+        DOCKER_CMD="docker-compose"
+        if ! docker ps >/dev/null 2>&1; then
+            DOCKER_CMD="sudo docker-compose"
+            echo "Using sudo for docker commands"
         fi
         
         # Stop existing containers
-        docker-compose -f docker-compose.prod.yml down 2>/dev/null || true
+        $DOCKER_CMD -f docker-compose.prod.yml down 2>/dev/null || true
         
         # Start application
         echo "Starting application stack..."
-        docker-compose -f docker-compose.prod.yml up -d --build
+        $DOCKER_CMD -f docker-compose.prod.yml up -d --build
         
         # Wait for services to start
         echo "Waiting for services to start..."
@@ -155,7 +173,7 @@ jobs:
         
         # Show container status
         echo "=== Container Status ==="
-        docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+        sudo docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
         
         # Test backend health
         echo "=== Testing Backend Health ==="
