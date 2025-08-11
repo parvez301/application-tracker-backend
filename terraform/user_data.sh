@@ -140,9 +140,22 @@ networks:
 YAML
 fi
 
+# Get public IP and update configuration
+echo "[Init] Getting public IP for frontend configuration"
+PUBLIC_IP=$(curl -s http://169.254.169.254/latest/meta-data/public-ipv4)
+echo "Public IP: $PUBLIC_IP"
+
+# Update docker-compose.yml with actual public IP
+sed -i "s|http://localhost:8000/api/v1|http://$PUBLIC_IP:8000/api/v1|g" docker-compose.yml
+
 # Start stack
-echo "[Init] Starting docker-compose stack"
+echo "[Init] Starting docker-compose stack with public IP: $PUBLIC_IP"
 docker-compose up -d --build
 
 echo "[Init] Done. Services:"
 docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+
+echo "[Init] Application URLs:"
+echo "  Frontend: http://$PUBLIC_IP:3000"
+echo "  Backend: http://$PUBLIC_IP:8000"
+echo "  Temporal UI: http://$PUBLIC_IP:8083"
