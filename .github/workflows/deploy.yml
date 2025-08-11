@@ -93,7 +93,32 @@ jobs:
         set -e
         
         echo "Starting deployment..."
+        
+        # Create deployment directory if it doesn't exist
+        if [ ! -d /opt/job-tracker ]; then
+            echo "Creating /opt/job-tracker directory..."
+            sudo mkdir -p /opt/job-tracker
+            sudo chown ubuntu:ubuntu /opt/job-tracker
+        fi
+        
         cd /opt/job-tracker
+        
+        # Install Docker if not present
+        if ! command -v docker >/dev/null 2>&1; then
+            echo "Installing Docker..."
+            curl -fsSL https://get.docker.com -o get-docker.sh
+            sudo sh get-docker.sh
+            sudo usermod -aG docker ubuntu
+            sudo systemctl enable docker
+            sudo systemctl start docker
+        fi
+        
+        # Install Docker Compose if not present
+        if ! command -v docker-compose >/dev/null 2>&1; then
+            echo "Installing Docker Compose..."
+            sudo curl -L "https://github.com/docker/compose/releases/download/v2.24.7/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+            sudo chmod +x /usr/local/bin/docker-compose
+        fi
         
         # Extract deployment package
         if [ -f /tmp/deployment.tar.gz ]; then
