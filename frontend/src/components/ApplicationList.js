@@ -64,6 +64,24 @@ const ApplicationList = () => {
     setCurrentPage(1); // Reset to first page when filtering
   };
 
+  // Debounced search to prevent excessive API calls and cursor jumping
+  const [searchValue, setSearchValue] = useState(filters.search);
+  
+  useEffect(() => {
+    const delayedSearch = setTimeout(() => {
+      if (searchValue !== filters.search) {
+        handleFilterChange('search', searchValue);
+      }
+    }, 300);
+    
+    return () => clearTimeout(delayedSearch);
+  }, [searchValue]);
+
+  // Sync searchValue when filters.search changes from other sources
+  useEffect(() => {
+    setSearchValue(filters.search);
+  }, [filters.search]);
+
   const handleDelete = async (id) => {
     try {
       await deleteApplication(id);
@@ -86,6 +104,7 @@ const ApplicationList = () => {
 
   const clearFilters = () => {
     setFilters({ search: '', status: '', archived: false });
+    setSearchValue('');
     setCurrentPage(1);
   };
 
@@ -217,13 +236,13 @@ const ApplicationList = () => {
                 <input
                   type="text"
                   placeholder="Search companies or roles..."
-                  value={filters.search}
-                  onChange={(e) => handleFilterChange('search', e.target.value)}
+                  value={searchValue}
+                  onChange={(e) => setSearchValue(e.target.value)}
                   className="form-input pl-10"
                 />
-                {filters.search && (
+                {searchValue && (
                   <button
-                    onClick={() => handleFilterChange('search', '')}
+                    onClick={() => setSearchValue('')}
                     className="absolute right-3 top-1/2 transform -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600"
                   >
                     <X className="h-4 w-4" />
@@ -292,7 +311,7 @@ const ApplicationList = () => {
                 <span className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
                   Search: {filters.search}
                   <button
-                    onClick={() => handleFilterChange('search', '')}
+                    onClick={() => setSearchValue('')}
                     className="ml-1 hover:text-blue-600"
                   >
                     <X className="h-3 w-3" />
