@@ -64,18 +64,21 @@ jobs:
     - name: Setup SSH key
       run: |
         mkdir -p ~/.ssh
-        echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
-        chmod 600 ~/.ssh/id_rsa
+        echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/postfix_ssh.pem
+        chmod 600 ~/.ssh/postfix_ssh.pem
         ssh-keyscan -H ${{ env.INSTANCE_IP }} >> ~/.ssh/known_hosts
+        
+        # Test SSH connection
+        ssh -i ~/.ssh/postfix_ssh.pem -o ConnectTimeout=10 -o StrictHostKeyChecking=no ubuntu@${{ env.INSTANCE_IP }} "echo 'SSH connection successful'"
 
     - name: Upload deployment package
       run: |
-        scp -o StrictHostKeyChecking=no deployment.tar.gz ubuntu@${{ env.INSTANCE_IP }}:/tmp/
-        scp -o StrictHostKeyChecking=no deployment.env ubuntu@${{ env.INSTANCE_IP }}:/tmp/.env
+        scp -i ~/.ssh/postfix_ssh.pem -o StrictHostKeyChecking=no deployment.tar.gz ubuntu@${{ env.INSTANCE_IP }}:/tmp/
+        scp -i ~/.ssh/postfix_ssh.pem -o StrictHostKeyChecking=no deployment.env ubuntu@${{ env.INSTANCE_IP }}:/tmp/.env
 
     - name: Deploy application
       run: |
-        ssh -o StrictHostKeyChecking=no ubuntu@${{ env.INSTANCE_IP }} << 'DEPLOY_SCRIPT'
+        ssh -i ~/.ssh/postfix_ssh.pem -o StrictHostKeyChecking=no ubuntu@${{ env.INSTANCE_IP }} << 'DEPLOY_SCRIPT'
         set -e
         
         echo "Starting deployment..."
@@ -138,7 +141,7 @@ jobs:
         # Test if services are responding
         curl -f http://${{ env.INSTANCE_IP }}:8000/health || {
           echo "Backend health check failed"
-          ssh ubuntu@${{ env.INSTANCE_IP }} 'docker logs $(docker ps -q --filter "name=backend")'
+          ssh -i ~/.ssh/postfix_ssh.pem ubuntu@${{ env.INSTANCE_IP }} 'docker logs $(docker ps -q --filter "name=backend")'
           exit 1
         }
         
