@@ -62,26 +62,33 @@ jobs:
         EOF
 
     - name: Setup SSH key
-      uses: webfactory/ssh-agent@v0.9.0
-      with:
-        ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-
-    - name: Add server to known hosts
       run: |
+        mkdir -p ~/.ssh
+        # Decode base64 SSH key if it's base64 encoded, otherwise use as-is
+        if echo "${{ secrets.SSH_PRIVATE_KEY }}" | base64 -d >/dev/null 2>&1; then
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" | base64 -d > ~/.ssh/id_rsa
+        else
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+        fi
+        chmod 600 ~/.ssh/id_rsa
+        
+        # Add host key
         ssh-keyscan -H ${{ env.INSTANCE_IP }} >> ~/.ssh/known_hosts
         
-    - name: Test SSH connection
-      run: |
-        ssh -o ConnectTimeout=10 -o StrictHostKeyChecking=no ubuntu@${{ env.INSTANCE_IP }} "echo 'SSH connection successful'"
+        # Validate SSH key format
+        ssh-keygen -l -f ~/.ssh/id_rsa
+        
+        # Test SSH connection
+        ssh -i ~/.ssh/id_rsa -o ConnectTimeout=10 -o StrictHostKeyChecking=no ubuntu@${{ env.INSTANCE_IP }} "echo 'SSH connection successful'"
 
     - name: Upload deployment package
       run: |
-        scp -o StrictHostKeyChecking=no deployment.tar.gz ubuntu@${{ env.INSTANCE_IP }}:/tmp/
-        scp -o StrictHostKeyChecking=no deployment.env ubuntu@${{ env.INSTANCE_IP }}:/tmp/.env
+        scp -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no deployment.tar.gz ubuntu@${{ env.INSTANCE_IP }}:/tmp/
+        scp -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no deployment.env ubuntu@${{ env.INSTANCE_IP }}:/tmp/.env
 
     - name: Deploy application
       run: |
-        ssh -o StrictHostKeyChecking=no ubuntu@${{ env.INSTANCE_IP }} << 'DEPLOY_SCRIPT'
+        ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no ubuntu@${{ env.INSTANCE_IP }} << 'DEPLOY_SCRIPT'
         set -e
         
         echo "Starting deployment..."
@@ -144,7 +151,7 @@ jobs:
         # Test if services are responding
         curl -f http://${{ env.INSTANCE_IP }}:8000/health || {
           echo "Backend health check failed"
-          ssh ubuntu@${{ env.INSTANCE_IP }} 'docker logs $(docker ps -q --filter "name=backend")'
+          ssh -i ~/.ssh/id_rsa ubuntu@${{ env.INSTANCE_IP }} 'docker logs $(docker ps -q --filter "name=backend")'
           exit 1
         }
         
