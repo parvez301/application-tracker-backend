@@ -6,13 +6,7 @@ import {
   ArrowLeft, 
   Save, 
   Loader, 
-  Building, 
-  Briefcase, 
-  FileText, 
-  Calendar,
-  AlertCircle,
-  CheckCircle,
-  Sparkles
+  AlertCircle
 } from 'lucide-react';
 import LoadingSpinner from './LoadingSpinner';
 

@@ -7,7 +7,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Search,
-  Bell,
   User,
   Settings,
   BarChart3,

@@ -4,13 +4,10 @@ import { useApplications } from '../context/ApplicationContext';
 import { 
   ArrowLeft, 
   Building, 
-  Calendar, 
-  Clock,
   Edit,
   Trash2,
   FileText,
   RefreshCw,
-  ExternalLink,
   Activity
 } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';

@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { useApplications } from '../context/ApplicationContext';
 import { 
   Search, 
-  Filter, 
   Calendar, 
   Building,
   Eye,
@@ -15,8 +14,7 @@ import {
   X,
   RefreshCw,
   SortAsc,
-  SortDesc,
-  MoreVertical
+  SortDesc
 } from 'lucide-react';
 import { format } from 'date-fns';
 import LoadingSpinner from './LoadingSpinner';

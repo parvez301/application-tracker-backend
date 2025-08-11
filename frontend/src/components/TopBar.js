@@ -7,7 +7,6 @@ import {
   Settings, 
   ChevronDown,
   Sun,
-  Moon,
   LogOut,
   UserCircle,
   HelpCircle,
